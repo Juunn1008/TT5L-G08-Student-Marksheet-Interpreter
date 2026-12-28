@@ -1,20 +1,8 @@
+#include <fstream>
 #include <iostream>
 #include <string>
-#include <fstream>
-#include <cctype>
 
 using namespace std;
-
-string trim(const string &s)
-{
-    size_t start = 0;
-    while (start < s.size() && isspace(static_cast<unsigned char>(s[start])))
-        start++;
-    size_t end = s.size();
-    while (end > start && isspace(static_cast<unsigned char>(s[end - 1])))
-        end--;
-    return s.substr(start, end - start);
-}
 
 int main()
 {
@@ -23,7 +11,7 @@ int main()
 
     if (!in.is_open())
     {
-        cout << "Could not open " << filename << endl;
+        cout << "Could not open " << filename << "\n";
         return 1;
     }
 
@@ -33,34 +21,59 @@ int main()
 
     while (getline(in, line))
     {
-        stmt += line + " ";
-        if (line.find(';') != string::npos)
+        // Remove Windows carriage return if present
+        if (!line.empty() && line.back() == '\r')
         {
-            string clean = trim(stmt);
-            if (!clean.empty() && clean.back() == ';')
+            line.pop_back();
+        }
+
+        if (!stmt.empty())
+        {
+            stmt += " ";
+        }
+        stmt += line;
+
+        if (stmt.find(';') != string::npos)
+        {
+            // Cut off everything from ';' onward
+            size_t semi = stmt.find(';');
+            string clean = stmt.substr(0, semi);
+
+            // Remove leading spaces
+            while (!clean.empty() && clean.front() == ' ')
+            {
+                clean.erase(clean.begin());
+            }
+            // Remove trailing spaces
+            while (!clean.empty() && clean.back() == ' ')
+            {
                 clean.pop_back();
-            clean = trim(clean);
-            cout << ">" << clean << ";\n";
+            }
+
+            cout << "> " << clean << ";\n";
             if (out.is_open())
                 out << "> " << clean << ";\n";
-            if (clean.rfind("CREATE FILE ", 0) == 0)
+
+            if (clean.find("CREATE FILE ") == 0)
             {
-                string outName = trim(clean.substr(12));
+                string outName = clean.substr(12); // length of "CREATE FILE "
                 out.open(outName);
                 if (!out.is_open())
                 {
-                    cout << "Could not create " << outName << endl;
+                    cout << "Could not create " << outName << "\n";
                     return 1;
                 }
             }
             else if (clean == "MARKBOOKS")
             {
-                cout << filename << endl;
+                cout << filename << "\n";
                 if (out.is_open())
-                    out << filename << endl;
+                    out << filename << "\n";
             }
+
             stmt.clear();
         }
     }
+
     return 0;
 }
