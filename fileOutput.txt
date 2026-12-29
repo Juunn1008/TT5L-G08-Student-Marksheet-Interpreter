@@ -11,9 +11,8 @@ c:\Users\User\Desktop\cpp assignment\TT5L-G08-Student-Marksheet-Interpreter\file
 "student_term_test":"int",
 "student_assignment":"int",
 });
-[Error] Unknown command: CREATE MARKSHEET ms_ccp6114_tc2l({ "student_id":"str", "student_name":"str", "student_quiz1":"int", "student_quiz2":"int", "student_quiz3":"int", "student_quiz4":"int", "student_quiz5":"int", "student_term_test":"int", "student_assignment":"int", })
 > MARKSHEETS;
-[Error] Unknown command: MARKSHEETS
+ms_ccp6114_tc2l
 > INSERT INTO ms_ccp6114_tc2l LOC 1 SET ["id1","name1",11,12,13,14,15,1,1];
 [Error] Unknown command: INSERT INTO ms_ccp6114_tc2l LOC 1 SET ["id1","name1",11,12,13,14,15,1,1]
 > INSERT INTO ms_ccp6114_tc2l LOC 2 SET ["id2","name2",21,22,23,24,25,2,2];
