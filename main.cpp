@@ -2,10 +2,27 @@
 #include <iostream>
 #include <string>
 #include <filesystem>
+#include <vector>
 
 using namespace std;
 
 ofstream outFile;
+
+struct Column
+{
+    string name;
+    string type;
+};
+
+struct Marksheet
+{
+    string name;
+    vector<Column> columns;
+    vector<vector<string>> rows;
+};
+
+Marksheet sheet;
+bool hasSheet = false;
 
 void show(string text)
 {
@@ -39,6 +56,86 @@ bool startsWith(string text, string word, string &rest)
     return true;
 }
 
+string removeQuotes(string s) // make "abc" to abc
+{
+    s = trim(s);
+    int length = s.length();
+    if (length >= 2 && s[0] == '"' && s[length - 1] == '"')
+    {
+        return s.substr(1, length - 2);
+    }
+    return s;
+}
+
+vector<string> split(string s) // split every comma and add it into a list but not the comma between ""
+{
+    vector<string> parts;
+    string current = "";
+    bool insideQuotes = false;
+    s += ',';
+
+    for (char c : s)
+    {
+        if (c == '"')
+            insideQuotes = !insideQuotes;
+
+        if (c == ',' && !insideQuotes)
+        {
+            current = trim(current);
+            if (current != "")
+                parts.push_back(current);
+            current = "";
+        }
+        else
+        {
+            current += c;
+        }
+    }
+    return parts;
+}
+
+void createSheet(string text)
+{
+    int openParen = text.find('(');
+    int openBrace = text.find('{');
+    int closeBrace = text.find('}');
+
+    if (openParen == -1 || openBrace < openParen || closeBrace < openBrace)
+    {
+        show("[Error] Invalid CREATE MARKSHEET syntax");
+        return;
+    }
+
+    vector<string> entries = split(text.substr(openBrace + 1, closeBrace - openBrace - 1));
+    if (entries.size() > 10)
+    {
+        show("[Error] Maximum of 10 columns allowed");
+        return;
+    }
+
+    Marksheet newSheet;
+    newSheet.name = trim(text.substr(0, openParen));
+
+    for (string entry : entries)
+    {
+        int colon = entry.find(':');
+        if (colon == -1)
+            continue;
+        Column col;
+        col.name = removeQuotes(entry.substr(0, colon));
+        col.type = removeQuotes(entry.substr(colon + 1));
+
+        if (col.type != "str" && col.type != "int")
+        {
+            show("[Error] Unsupported column type: " + col.type);
+            return;
+        }
+        newSheet.columns.push_back(col);
+    }
+    sheet = newSheet;
+    hasSheet = true;
+}
+
 void runCommand(string command, string inputName)
 {
     string rest;
@@ -62,6 +159,15 @@ void runCommand(string command, string inputName)
     else if (command == "MARKBOOKS")
     {
         show(filesystem::absolute(inputName).string());
+    }
+    else if (startsWith(command, "CREATE MARKSHEET ", rest))
+    {
+        createSheet(rest);
+    }
+    else if (command == "MARKSHEETS")
+    {
+        if (hasSheet)
+            show(sheet.name);
     }
     else if (command != "")
     {
