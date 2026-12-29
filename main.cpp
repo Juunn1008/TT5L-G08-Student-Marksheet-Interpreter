@@ -136,6 +136,93 @@ void createSheet(string text)
     hasSheet = true;
 }
 
+bool isNumber(string s)
+{
+    int start = 0;
+    if (s.length() > 0 && (s[0] == '-' || s[0] == '+'))
+        start = 1;
+    if (start == (int)s.length())
+        return false;
+
+    for (int i = start; i < (int)s.length(); i++)
+    {
+        if (s[i] < '0' || s[i] > '9')
+            return false;
+    }
+    return true;
+}
+
+bool sheetExists(string name)
+{
+    if (hasSheet && name == sheet.name)
+        return true;
+    show("[Error] Marksheet not found: " + name);
+    return false;
+}
+
+void insertOrUpdate(string text, string command)
+{
+    int locPos = text.find(" LOC ");
+    int setPos = text.find(" SET ");
+    int openBracket = text.find('[');
+    int closeBracket = text.find(']');
+
+    if (locPos == -1 || setPos < locPos || openBracket < setPos || closeBracket < openBracket)
+    {
+        show("[Error] Invalid LOC value");
+        return;
+    }
+    if (!sheetExists(trim(text.substr(0, locPos))))
+        return;
+    string locText = trim(text.substr(locPos + 5, setPos - locPos - 5));
+    if (!isNumber(locText))
+    {
+        show("[Error] Invalid LOC value");
+        return;
+    }
+    int loc = stoi(locText);
+    int rowCount = sheet.rows.size();
+
+    if (command == "UPDATE" && (loc < 1 || loc > rowCount))
+    {
+        show("[Error] Row out of range for UPDATE");
+        return;
+    }
+
+    vector<string> values = split(text.substr(openBracket + 1, closeBracket - openBracket - 1));
+    if (values.size() != sheet.columns.size())
+    {
+        show("[Error] Column count mismatch on " + command);
+        return;
+    }
+
+    for (int i = 0; i < (int)values.size(); i++)
+    {
+        if (sheet.columns[i].type == "str")
+        {
+            values[i] = removeQuotes(values[i]);
+        }
+        else if (!isNumber(values[i]))
+        {
+            show("[Error] Expected int for column " + sheet.columns[i].name);
+            return;
+        }
+    }
+
+    if (command == "UPDEATE")
+    {
+        sheet.rows[loc - 1] = values;
+    }
+    else
+    {
+        if (loc < 1)
+            loc = 1;
+        if (loc > rowCount + 1)
+            loc = rowCount + 1;
+        sheet.rows.insert(sheet.rows.begin() + loc - 1, values);
+    }
+}
+
 void runCommand(string command, string inputName)
 {
     string rest;
@@ -168,6 +255,10 @@ void runCommand(string command, string inputName)
     {
         if (hasSheet)
             show(sheet.name);
+    }
+    else if (startsWith(command, "INSERT INTO ", rest))
+    {
+        insertOrUpdate(rest, "INSERT");
     }
     else if (command != "")
     {
