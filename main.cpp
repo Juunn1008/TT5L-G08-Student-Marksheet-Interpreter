@@ -223,6 +223,46 @@ void insertOrUpdate(string text, string command)
     }
 }
 
+string joinWithCommas(vector<string> values)
+{
+    string result = "";
+    for (int i = 0; i < (int)values.size(); i++)
+    {
+        if (i > 0)
+            result += ",";
+        result += values[i];
+    }
+    return result;
+}
+
+void printSheet(string name)
+{
+    if (!sheetExists(name))
+        return;
+
+    vector<string> names;
+    string letters = "-";
+    char letter = 'A';
+
+    for (Column col : sheet.columns)
+    {
+        names.push_back(col.name);
+        letters += ",";
+        letters += letter;
+        letter++;
+    }
+
+    cout << letters << endl;
+    cout << "0,";
+    show(joinWithCommas(names));
+
+    for (int r = 0; r < (int)sheet.rows.size(); r++)
+    {
+        cout << r + 1 << ",";
+        show(joinWithCommas(sheet.rows[r]));
+    }
+}
+
 void runCommand(string command, string inputName)
 {
     string rest;
@@ -259,6 +299,10 @@ void runCommand(string command, string inputName)
     else if (startsWith(command, "INSERT INTO ", rest))
     {
         insertOrUpdate(rest, "INSERT");
+    }
+    else if (startsWith(command, "PRINT ", rest))
+    {
+        printSheet(rest);
     }
     else if (command != "")
     {
