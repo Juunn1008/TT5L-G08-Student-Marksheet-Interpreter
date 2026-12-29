@@ -1,77 +1,97 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <filesystem>
 
 using namespace std;
 
+ofstream outFile;
+
+void show(string text)
+{
+    cout << text << endl;
+    if (outFile.is_open())
+    {
+        outFile << text << endl;
+    }
+}
+
+string trim(string s)
+{
+    string spaces = " \t\r\n";
+    int start = s.find_first_not_of(spaces);
+    if (start == -1)
+    {
+        return "";
+    }
+    int end = s.find_last_not_of(spaces);
+    return s.substr(start, end - start + 1);
+}
+
+// check the first word and keep what comes after it
+bool startsWith(string text, string word, string &rest)
+{
+    if (text.find(word) != 0)
+    {
+        return false;
+    }
+    rest = trim(text.substr(word.length()));
+    return true;
+}
+
+void runCommand(string command, string inputName)
+{
+    string rest;
+    show("> " + command + ";");
+
+    for (char &c : command)
+    {
+        if (c == '\n')
+            c = ' ';
+    }
+
+    if (startsWith(command, "CREATE FILE ", rest))
+    {
+        outFile.close();
+        outFile.open(rest);
+        if (!outFile.is_open())
+        {
+            cout << "Could not create " << rest << endl;
+        }
+    }
+    else if (command == "MARKBOOKS")
+    {
+        show(filesystem::absolute(inputName).string());
+    }
+    else if (command != "")
+    {
+        show("[Error] Unknown command: " + command);
+    }
+}
+
 int main()
 {
-    string filename = "fileInput.ms";
-    ifstream in(filename);
+    string inputName = "fileInput.ms";
+    ifstream inFile(inputName);
 
-    if (!in.is_open())
+    if (!inFile.is_open())
     {
-        cout << "Could not open " << filename << "\n";
+        cout << "Could not open " << inputName << endl;
         return 1;
     }
 
-    ofstream out;
-    string stmt;
     string line;
+    string waiting = "";
 
-    while (getline(in, line))
+    while (getline(inFile, line))
     {
-        // Remove Windows carriage return if present
-        if (!line.empty() && line.back() == '\r')
+        waiting += trim(line) + "\n";
+
+        while (waiting.find(";") != string::npos)
         {
-            line.pop_back();
-        }
-
-        if (!stmt.empty())
-        {
-            stmt += " ";
-        }
-        stmt += line;
-
-        if (stmt.find(';') != string::npos)
-        {
-            // Cut off everything from ';' onward
-            size_t semi = stmt.find(';');
-            string clean = stmt.substr(0, semi);
-
-            // Remove leading spaces
-            while (!clean.empty() && clean.front() == ' ')
-            {
-                clean.erase(clean.begin());
-            }
-            // Remove trailing spaces
-            while (!clean.empty() && clean.back() == ' ')
-            {
-                clean.pop_back();
-            }
-
-            cout << "> " << clean << ";\n";
-            if (out.is_open())
-                out << "> " << clean << ";\n";
-
-            if (clean.find("CREATE FILE ") == 0)
-            {
-                string outName = clean.substr(12); // length of "CREATE FILE "
-                out.open(outName);
-                if (!out.is_open())
-                {
-                    cout << "Could not create " << outName << "\n";
-                    return 1;
-                }
-            }
-            else if (clean == "MARKBOOKS")
-            {
-                cout << filename << "\n";
-                if (out.is_open())
-                    out << filename << "\n";
-            }
-
-            stmt.clear();
+            int semi = waiting.find(';');
+            runCommand(trim(waiting.substr(0, semi)), inputName);
+            waiting = waiting.substr(semi + 1);
         }
     }
 
